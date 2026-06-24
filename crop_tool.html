@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkedIn Banner Cropper & Optimizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0e12;
+            --card-bg: rgba(20, 22, 31, 0.6);
+            --primary: #8b5cf6;
+            --secondary: #3b82f6;
+            --text-color: #f3f4f6;
+            --border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(139, 92, 246, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(59, 130, 246, 0.15) 0%, transparent 40%);
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #a78bfa, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #9ca3af;
+            font-weight: 300;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(139, 92, 246, 0.3);
+            background: rgba(139, 92, 246, 0.02);
+            border-radius: 16px;
+            padding: 40px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(139, 92, 246, 0.05);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(139, 92, 246, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.5));
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #e5e7eb;
+            margin-bottom: 5px;
+        }
+
+        .upload-sub {
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .work-area {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+        }
+
+        .cropper-container {
+            position: relative;
+            max-width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            margin-bottom: 30px;
+            background: #000;
+        }
+
+        #source-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* Overlay to highlight the 4:1 crop area */
+        .crop-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .overlay-dark {
+            background: rgba(0, 0, 0, 0.75);
+            flex: 1;
+            transition: all 0.2s ease;
+        }
+
+        .overlay-target {
+            height: 25%; /* 4:1 ratio relative to 100% width of square */
+            border-top: 2px dashed var(--primary);
+            border-bottom: 2px dashed var(--primary);
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.3);
+            position: relative;
+        }
+
+        .overlay-target::after {
+            content: "ОБЛАСТЬ БАННЕРА LINKEDIN (1584x396)";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            white-space: nowrap;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 30px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #d1d5db;
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            transition: background 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--primary);
+            transition: transform 0.1s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px 36px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.5);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Preview Canvas */
+        #preview-canvas {
+            display: none;
+        }
+
+        .footer-note {
+            margin-top: 30px;
+            font-size: 0.85rem;
+            color: #4b5563;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>LinkedIn Banner Optimizer</h1>
+            <p>Превратите квадратный баннер в идеальную widescreen-картинку 1584x396px без полей</p>
+        </div>
+
+        <div class="upload-area" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <div class="upload-icon">🔮</div>
+            <div class="upload-text">Перетащите сюда сгенерированный баннер</div>
+            <div class="upload-sub">или нажмите для выбора файла на диске</div>
+            <input type="file" id="file-input" accept="image/*">
+        </div>
+
+        <div class="work-area" id="work-area">
+            <div class="cropper-container">
+                <img id="source-image" src="" alt="Source">
+                <div class="crop-overlay">
+                    <div class="overlay-dark" id="dark-top"></div>
+                    <div class="overlay-target" id="target-box"></div>
+                    <div class="overlay-dark" id="dark-bottom"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label for="position-slider">Смещение по вертикали (Выбор лучшего ракурса):</label>
+                    <input type="range" id="position-slider" min="0" max="100" value="50" class="slider">
+                </div>
+            </div>
+
+            <button class="btn" id="crop-btn">
+                <span>⚡ Сформировать и скачать баннер</span>
+            </button>
+        </div>
+
+        <canvas id="preview-canvas" width="1584" height="396"></canvas>
+
+        <p class="footer-note">Создано автоматически вашим AI-ассистентом для идеального оформления LinkedIn</p>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const workArea = document.getElementById('work-area');
+        const sourceImage = document.getElementById('source-image');
+        const positionSlider = document.getElementById('position-slider');
+        const cropBtn = document.getElementById('crop-btn');
+        const canvas = document.getElementById('preview-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const darkTop = document.getElementById('dark-top');
+        const darkBottom = document.getElementById('dark-bottom');
+        const targetBox = document.getElementById('target-box');
+
+        let imageLoaded = false;
+        let originalWidth = 0;
+        let originalHeight = 0;
+
+        // Drag and Drop
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight(e) {
+            e.preventDefault();
+            dropZone.style.borderColor = 'var(--primary)';
+            dropZone.style.background = 'rgba(139, 92, 246, 0.08)';
+        }
+
+        function unhighlight(e) {
+            e.preventDefault();
+            dropZone.style.borderColor = 'rgba(139, 92, 246, 0.3)';
+            dropZone.style.background = 'rgba(139, 92, 246, 0.02)';
+        }
+
+        dropZone.addEventListener('drop', handleDrop, false);
+        fileInput.addEventListener('change', handleFileSelect, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) {
+                loadFile(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            if (files.length) {
+                loadFile(files[0]);
+            }
+        }
+
+        function loadFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                sourceImage.src = e.target.result;
+                sourceImage.onload = function() {
+                    originalWidth = this.naturalWidth;
+                    originalHeight = this.naturalHeight;
+                    imageLoaded = true;
+                    dropZone.style.display = 'none';
+                    workArea.style.display = 'flex';
+                    updateOverlay();
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateOverlay() {
+            if (!imageLoaded) return;
+            const sliderVal = positionSlider.value; // 0 to 100
+            
+            // The crop window height is 25% of the total width for a 4:1 ratio (since it's a square image)
+            // Let's position the box vertically based on the slider value
+            const maxTopPercent = 75; // 100% - 25% height
+            const currentTopPercent = (sliderVal / 100) * maxTopPercent;
+            const currentBottomPercent = 100 - 25 - currentTopPercent;
+
+            darkTop.style.flex = `0 0 ${currentTopPercent}%`;
+            darkBottom.style.flex = `0 0 ${currentBottomPercent}%`;
+        }
+
+        positionSlider.addEventListener('input', updateOverlay);
+
+        cropBtn.addEventListener('click', function() {
+            if (!imageLoaded) return;
+
+            const sliderVal = positionSlider.value;
+            
+            // We want to crop a 4:1 rectangle from the original image and resize to 1584x396
+            // In a square image, the crop region width matches originalWidth.
+            // Crop region height is originalWidth / 4.
+            const cropWidth = originalWidth;
+            const cropHeight = originalWidth / 4;
+
+            // Maximum Y coordinate where the crop box can start
+            const maxY = originalHeight - cropHeight;
+            // Current Y start based on the slider percent
+            const startY = (sliderVal / 100) * maxY;
+
+            // Draw to canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(
+                sourceImage,
+                0, startY, cropWidth, cropHeight, // Source crop rectangle
+                0, 0, canvas.width, canvas.height // Destination draw rectangle (1584x396)
+            );
+
+            // Trigger Download
+            const dataUrl = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = 'linkedin_banner_optimized_1584x396.png';
+            link.href = dataUrl;
+            link.click();
+        });
+    </script>
+</body>
+</html>

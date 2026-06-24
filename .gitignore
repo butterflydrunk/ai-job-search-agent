@@ -1,0 +1,8 @@
+.env
+credentials.json
+authorized_user.json
+*.log
+__pycache__/
+venv/
+.DS_Store
+*.backup.json
